@@ -263,35 +263,65 @@ def main():
     fig.savefig(f"{FIG}/sweeps.png")
     plt.close(fig)
 
-    # временные ряды эксп. 2 и 3 -----------------------------------------------
-    for e, en in EXPS[1:]:
-        fig, axs = plt.subplots(5, 1, figsize=(10, 11), sharex=True)
+    # временные ряды всех трёх экспериментов -------------------------------------------
+    for e, en in EXPS:
+        panels = [("success", "успешные, %", 100, False), ("hops", "хопы, среднее", 1, False),
+                  ("latency_ms", "задержка, мс", 1, False), ("msgs", "сообщ./поиск", 1, True),
+                  ("maint_per_node_s", "служебн. сообщ.\nна узел в с", 1, False),
+                  ("stale_share", "устаревших\nзаписей, %", 100, False)]
+        if not R[(e, "tapestry")]["cfg"].get("churn"):
+            panels = panels[:-1]          # в стабильной сети устаревших записей нет
+        fig, axs = plt.subplots(len(panels), 1, figsize=(10, 2.1 * len(panels)), sharex=True)
         cfg = R[(e, "tapestry")]["cfg"]
         for a, an in ALGS:
             t = ts(R[(e, a)], 60.0)
+            t = t[t.index >= cfg["warmup_s"]]
             x = t.index / 60
-            axs[0].plot(x, t.success * 100, color=COL[a], label=an)
-            axs[1].plot(x, t.latency_ms, color=COL[a], label=an)
-            axs[2].plot(x, t.msgs, color=COL[a], label=an)
-            axs[3].plot(x, t.maint_per_node_s, color=COL[a], label=an)
-            axs[4].plot(x, t.stale_share * 100, color=COL[a], label=an)
-        axs[0].set_ylabel("успешные, %")
-        axs[1].set_ylabel("задержка, мс")
-        axs[2].set_ylabel("сообщ./поиск")
-        axs[2].set_yscale("log")
-        axs[3].set_ylabel("служебн. сообщ.\nна узел в с")
-        axs[4].set_ylabel("устаревших\nзаписей, %")
-        axs[4].set_xlabel("время моделирования, мин (окна 60 с; запросы с 10-й минуты)")
-        axs[0].legend(frameon=False, ncol=2)
+            for ax, (col, lab, k, logy) in zip(axs, panels):
+                ax.plot(x, t[col] * k, color=COL[a], label=an)
+        for ax, (col, lab, k, logy) in zip(axs, panels):
+            ax.set_ylabel(lab)
+            if logy:
+                ax.set_yscale("log")
+        axs[0].set_ylim(98.9, 100.1)
+        axs[-1].set_xlabel("время моделирования, мин (окна 60 с)")
+        axs[0].legend(frameon=False, ncol=2, loc="lower left")
         if cfg.get("mass_failure"):
             tf = (cfg["warmup_s"] + cfg["duration_s"] * cfg["mass_failure"]["at_fraction"]) / 60
             for ax in axs:
                 ax.axvline(tf, color="#c0392b", lw=1, ls="--")
-            axs[0].text(tf, axs[0].get_ylim()[0], " отказ 8% узлов", color="#c0392b", va="bottom", fontsize=8)
+            axs[0].text(tf, 99.0, " отказ 8% узлов", color="#c0392b", va="bottom", fontsize=8)
         axs[0].set_title(en)
         fig.tight_layout()
         fig.savefig(f"{FIG}/timeseries_{e}.png")
         plt.close(fig)
+
+    # доля неуспешных поисков по экспериментам ---------------------------------------
+    fig, ax = plt.subplots(figsize=(9, 3.4))
+    labels, vals, cols = [], [], []
+    for e, en in EXPS:
+        for a, an in ALGS:
+            row = S[(S.exp == e) & (S.algo == an)].iloc[0]
+            labels.append(f"{an}\n{en.split(':')[0]}")
+            vals.append(100 - row.success_pct)
+            cols.append(COL[a])
+    for e in ("exp2_churn", "exp3_mass_failure"):
+        lk = pd.read_csv(f"results/{e}_k1/tapestry_lookups.csv")
+        labels.append(f"Tapestry K = 1\n{dict(EXPS)[e].split(':')[0]}")
+        vals.append(100 * (1 - lk.success.mean()))
+        cols.append("#c0392b")
+    ax.bar(range(len(vals)), vals, color=cols)
+    ax.set_yscale("symlog", linthresh=0.01)
+    ax.set_ylim(0, 10)
+    for i, v in enumerate(vals):
+        ax.text(i, v * 1.15 + 0.001, f"{v:.3f}%" if v < 1 else f"{v:.1f}%", ha="center", fontsize=8)
+    ax.set_xticks(range(len(vals)))
+    ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel("неуспешных поисков, % (симлог-шкала)")
+    ax.set_title("Доля неуспешных поисков (100 % − Success Rate)")
+    fig.tight_layout()
+    fig.savefig(f"{FIG}/failure_rate.png")
+    plt.close(fig)
 
     # крупный план восстановления в эксп. 3 ---------------------------------------
     e = "exp3_mass_failure"
@@ -357,6 +387,29 @@ def main():
     fig.tight_layout()
     fig.savefig(f"{FIG}/maintenance.png")
     plt.close(fig)
+    # время восстановления: столбчатая диаграмма ------------------------------------------
+    fig, ax = plt.subplots(figsize=(9, 3.4))
+    groups = [("Эксп. 2: очистка ссылок\nна упавший узел (среднее)", "exp2_churn", "purge_mean_s"),
+              ("Эксп. 3: возврат\nзадержки к норме", "exp3_mass_failure", "rec_latency_recovery_s"),
+              ("Эксп. 3: возврат доли\nустаревших записей", "exp3_mass_failure", "rec_stale_recovery_s"),
+              ("Эксп. 3: все ссылки\nна 108 упавших удалены", "exp3_mass_failure", "rec_victim_refs_purged_s"),
+              ("Эксп. 3: возврат\nуспешности", "exp3_mass_failure", "rec_success_recovery_s")]
+    for k, (a, an) in enumerate(ALGS):
+        vals = [S[(S.exp == e) & (S.algo == an)].iloc[0][c] for _, e, c in groups]
+        xs = np.arange(len(groups)) + (k - 0.5) * 0.38
+        ax.bar(xs, vals, width=0.38, color=COL[a], label=an)
+        for x, v in zip(xs, vals):
+            ax.text(x, v + 0.5, f"{v:.0f} с", ha="center", fontsize=8)
+    ax.set_xticks(range(len(groups)))
+    ax.set_xticklabels([g for g, _, _ in groups], fontsize=8)
+    ax.set_ylabel("время восстановления, с")
+    ax.set_ylim(0, 40)
+    ax.legend(frameon=False, loc="upper right", ncol=2)
+    ax.set_title("Время восстановления (Recovery Time) по разным признакам; период heartbeat — 30 с", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(f"{FIG}/recovery_bars.png")
+    plt.close(fig)
+
     # абляция: Tapestry без резервных соседей (K = 1) ----------------------------------
     rows = []
     for e, en in EXPS[1:]:
