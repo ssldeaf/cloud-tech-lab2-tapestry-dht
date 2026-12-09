@@ -1,0 +1,35 @@
+{
+  "variant": 44,
+  "n_nodes": 1350,
+  "n_queries": 19000,
+  "seed": 44,
+  "warmup_s": 600,
+  "duration_s": 3600,
+  "latency": {
+    "base_ms": 2.0,
+    "per_unit_ms": 100.0
+  },
+  "proc_delay_s": 0.001,
+  "lookup_timeout_s": 2.0,
+  "heartbeat_s": 30.0,
+  "bin_s": 30.0,
+  "sample_s": 5.0,
+  "tapestry": {
+    "base": 16,
+    "k": 1,
+    "rto_s": 0.5,
+    "repair_delay_s": 0.5,
+    "join_multicast_s": 0.2
+  },
+  "pingpong": {
+    "m": 3,
+    "min_degree": 5,
+    "ttl": 7
+  },
+  "name": "exp2_churn_k1",
+  "churn": {
+    "mean_lifetime_s": 450.0,
+    "offline_fraction": 0.08
+  },
+  "mass_failure": null
+}

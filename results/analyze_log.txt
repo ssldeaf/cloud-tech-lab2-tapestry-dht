@@ -1,0 +1,49 @@
+                                    0            1           2           3                  4                  5
+exp                       exp1_stable  exp1_stable  exp2_churn  exp2_churn  exp3_mass_failure  exp3_mass_failure
+algo                         Tapestry    Ping-pong    Tapestry   Ping-pong           Tapestry          Ping-pong
+lookups                         19000        19000       19000       19000              19000              19000
+success_pct                     100.0        100.0      99.963       100.0             99.932              100.0
+wrong_root                          0            0           6           0                 10                  0
+timed_out                           0            0           1           0                  3                  0
+hops_mean                       2.688        4.971       2.652        4.98              2.634               4.95
+hops_std                        0.606        1.297       0.613       1.301              0.614              1.307
+hops_median                       3.0          5.0         3.0         5.0                3.0                5.0
+hops_p95                          3.0          7.0         3.0         7.0                3.0                7.0
+lat_mean_ms                   134.078      351.956     175.784     356.204            176.517            353.268
+lat_std_ms                     57.727        77.34     170.851      79.153            174.911             80.032
+lat_median_ms                 135.101      356.836     141.747     360.461            141.054            358.278
+lat_p95_ms                    227.449      469.745     612.061      478.62            614.921            474.995
+msgs_mean                       3.687     7366.581       3.732    6760.913              3.718           6481.896
+msgs_std                        0.611      228.966       0.694     207.762              0.702            363.712
+msgs_median                       4.0       7376.0         4.0      6766.0                4.0             6414.0
+timeouts_per_lookup               0.0          0.0       0.082         0.0              0.085                0.0
+state_mean                     93.902        6.459      92.972        6.44             91.502              6.511
+state_std                       2.971        1.504       2.964       1.775              3.216              1.788
+state_primary                  34.538        6.459      34.304        6.44             34.022              6.511
+backpointers                   93.902        6.459      90.305        6.44             88.743              6.511
+maint_hb                         6.26        0.431       6.084       0.448              6.037              0.448
+maint_repair                      0.0          0.0       0.532         0.0              0.535                0.0
+maint_join                        0.0          0.0       0.386       0.018              0.383              0.018
+maint_total                      6.26        0.431       7.002       0.466              6.956              0.466
+purge_mean_s                      NaN          NaN      29.567      25.418             29.563             25.411
+purge_median_s                    NaN          NaN      29.726      26.596             29.719             26.564
+purge_p95_s                       NaN          NaN      29.982      29.755             29.981             29.744
+purge_censored_pct                NaN          NaN      52.894        0.62             52.411              0.609
+failures                          NaN          NaN     11782.0     11782.0            11488.0            11488.0
+rec_success_base                  NaN          NaN         NaN         NaN              0.999                1.0
+rec_success_min_after             NaN          NaN         NaN         NaN                1.0                1.0
+rec_success_recovery_s            NaN          NaN         NaN         NaN                0.0                0.0
+rec_latency_base_ms               NaN          NaN         NaN         NaN            172.106            354.934
+rec_latency_peak_ms               NaN          NaN         NaN         NaN            318.935            378.294
+rec_latency_recovery_s            NaN          NaN         NaN         NaN               20.0               20.0
+rec_stale_base                    NaN          NaN         NaN         NaN              0.026              0.033
+rec_stale_peak                    NaN          NaN         NaN         NaN              0.113              0.117
+rec_stale_recovery_s              NaN          NaN         NaN         NaN               25.0               25.0
+rec_victims                       NaN          NaN         NaN         NaN              108.0              108.0
+rec_victim_refs_purged_s          NaN          NaN         NaN         NaN             29.936             29.936
+                 exp  K  success_pct  wrong_root  timed_out  hops_mean  lat_mean_ms  timeouts_per_lookup  state_mean  maint_total
+0         exp2_churn  3       99.963           6          1      2.652      175.784                0.082      92.972        7.002
+1         exp2_churn  1       94.658        1015          0      2.649      144.626                0.074      34.290        2.599
+2  exp3_mass_failure  3       99.932          10          3      2.634      176.517                0.085      91.502        6.956
+3  exp3_mass_failure  1       94.626        1021          0      2.632      144.435                0.075      34.004        2.592
+figures written
